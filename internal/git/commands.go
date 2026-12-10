@@ -561,7 +561,8 @@ func (self *Commands) FetchUpstream(runner subshelldomain.Runner, branch gitdoma
 }
 
 func (self *Commands) FileConflicts(querier subshelldomain.Querier) (FileConflicts, error) {
-	output, err := querier.Query("git", "ls-files", "--unmerged")
+	// disable quoting of non-ASCII characters so that the file paths match the files on disk
+	output, err := querier.Query("git", "-c", "core.quotePath=false", "ls-files", "--unmerged")
 	if err != nil {
 		return FileConflicts{}, err
 	}

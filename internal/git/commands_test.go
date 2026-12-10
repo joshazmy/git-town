@@ -1886,6 +1886,43 @@ func TestBackendCommands(t *testing.T) {
 		})
 	})
 
+	t.Run("FileConflicts", func(t *testing.T) {
+		t.Parallel()
+		t.Run("file name with non-ASCII characters", func(t *testing.T) {
+			t.Parallel()
+			runtime := testruntime.Create(t)
+			runtime.CreateCommit(testgit.Commit{
+				Branch:      initial,
+				FileContent: "initial content",
+				FileName:    "café",
+				Message:     "initial commit",
+			})
+			branch := gitdomain.LocalBranchName("branch")
+			runtime.CreateBranch(branch, initial.BranchName())
+			runtime.CreateCommit(testgit.Commit{
+				Branch:      branch,
+				FileContent: "branch content",
+				FileName:    "café",
+				Message:     "branch commit",
+			})
+			runtime.CreateCommit(testgit.Commit{
+				Branch:      initial,
+				FileContent: "changed initial content",
+				FileName:    "café",
+				Message:     "second initial commit",
+			})
+			runtime.CheckoutBranch(initial)
+			must.Error(t, runtime.Run("git", "merge", "--no-edit", branch.String()))
+			fileConflicts, err := runtime.Git.FileConflicts(runtime.TestRunner)
+			must.NoError(t, err)
+			must.EqOp(t, 1, len(fileConflicts))
+			currentBranchChange := fileConflicts[0].CurrentBranchChange.GetOrPanic()
+			must.EqOp(t, "café", currentBranchChange.FilePath)
+			incomingChange := fileConflicts[0].IncomingChange.GetOrPanic()
+			must.EqOp(t, "café", incomingChange.FilePath)
+		})
+	})
+
 	t.Run("FirstCommitMessageInBranch", func(t *testing.T) {
 		t.Parallel()
 		t.Run("branch is empty", func(t *testing.T) {

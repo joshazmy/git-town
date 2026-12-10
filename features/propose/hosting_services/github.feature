@@ -28,6 +28,10 @@ Feature: GitHub support
       | git@github.com:git-town/git-town           |
       | ssh://git@github.com/git-town/git-town.git |
       | ssh://git@github.com/git-town/git-town     |
+      | https://github.com/git-town/git-town/      |
+      | https://github.com/git-town/git-town.git/  |
+      | git@github.com:git-town/git-town/          |
+      | ssh://git@github.com/git-town/git-town/    |
 
   Scenario Outline: origin contains path that looks like a URL
     Given the origin is "<ORIGIN>"

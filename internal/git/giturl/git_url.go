@@ -29,8 +29,7 @@ func Parse(url string) Option[Parts] {
 			parseHTTPPatternRegex = regexp.MustCompile(`^https?://(?:([^@]+)@)?([^/]+)/(.*)$`)
 		})
 		if matches := parseHTTPPatternRegex.FindStringSubmatch(url); matches != nil {
-			path := strings.TrimSuffix(matches[3], ".git")
-			return finalize(matches[1], matches[2], path)
+			return finalize(matches[1], matches[2], matches[3])
 		}
 		return None[Parts]()
 	}
@@ -41,8 +40,7 @@ func Parse(url string) Option[Parts] {
 			parseSSHPatternRegex = regexp.MustCompile(`^ssh://(?:([^@]+)@)?([^/:]+)(?::(\d+))?/(.*)$`)
 		})
 		if matches := parseSSHPatternRegex.FindStringSubmatch(url); matches != nil {
-			path := strings.TrimSuffix(matches[4], ".git")
-			return finalize(matches[1], matches[2], path)
+			return finalize(matches[1], matches[2], matches[4])
 		}
 		return None[Parts]()
 	}
@@ -63,7 +61,6 @@ func Parse(url string) Option[Parts] {
 		if portSlashMatch := parsePortSlashRegex.FindStringSubmatch(path); portSlashMatch != nil {
 			path = portSlashMatch[2]
 		}
-		path = strings.TrimSuffix(path, ".git")
 		return finalize(matches[1], host, path)
 	}
 
@@ -72,8 +69,7 @@ func Parse(url string) Option[Parts] {
 		parseSlashPatternRegex = regexp.MustCompile(`^(?:([^@]+)@)?([^/]+)/(.*)$`)
 	})
 	if matches := parseSlashPatternRegex.FindStringSubmatch(url); matches != nil {
-		path := strings.TrimSuffix(matches[3], ".git")
-		return finalize(matches[1], matches[2], path)
+		return finalize(matches[1], matches[2], matches[3])
 	}
 	return None[Parts]()
 }
@@ -92,6 +88,8 @@ var (
 )
 
 func finalize(userMatch, host, path string) Option[Parts] {
+	// Git accepts remote URLs with trailing slashes, like "https://github.com/org/repo/"
+	path = strings.TrimSuffix(strings.TrimRight(path, "/"), ".git")
 	parts := strings.Split(path, "/")
 	if len(parts) < 2 {
 		return None[Parts]()
